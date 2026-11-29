@@ -1,0 +1,68 @@
+pipeline {
+
+    agent any
+
+    environment {
+        DOCKER_USER = 'YOUR_DOCKER_USERNAME'
+    }
+
+    stages {
+
+        stage('Git Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Backend Dependencies') {
+            steps {
+                dir('server') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Frontend Dependencies') {
+            steps {
+                dir('Frontend') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Build Backend') {
+            steps {
+                sh 'docker build -t $DOCKER_USER/food-backend:v1 ./server'
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                sh 'docker build -t $DOCKER_USER/food-frontend:v1 ./Frontend'
+            }
+        }
+
+        stage('Push Docker Images') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USERNAME',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                    echo "$DOCKER_PASSWORD" | docker login \
+                      -u "$DOCKER_USERNAME" --password-stdin
+
+                    docker push $DOCKER_USER/food-backend:v1
+                    docker push $DOCKER_USER/food-frontend:v1
+
+                    docker logout
+                    '''
+                }
+            }
+        }
+
+    }
+}
