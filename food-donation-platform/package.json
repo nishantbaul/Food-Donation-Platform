@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "nodemailer": "^8.0.7"
+  },
+  "scripts": {
+    "build": "node -e \"const fs=require('fs'), p=require('path'); fs.mkdirSync('dist',{recursive:true}); for (const f of ['index.html','style.css','script.js']) if (fs.existsSync(f)) fs.cpSync(f, p.join('dist',f), {recursive:true});\""
   }
 }
